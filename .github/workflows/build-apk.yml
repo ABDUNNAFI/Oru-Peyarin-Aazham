@@ -1,15 +1,17 @@
-name: Build Audio Book APK
+name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout Project
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -18,14 +20,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract Android project ZIP
-        run: unzip -q Oru_Peyarin_Aazham_Android_Project_v1.1_Audio.zip -d extracted-project
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -33,10 +32,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: gradle -p extracted-project/Oru_Peyarin_Aazham_Android_Project assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Oru-Peyarin-Aazham-Audio-APK
-          path: extracted-project/Oru_Peyarin_Aazham_Android_Project/app/build/outputs/apk/debug/app-debug.apk
+          name: Oru-Peyarin-Aazham-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
