@@ -1,17 +1,15 @@
-name: Build Android APK
+name: Build Audio Book APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -20,21 +18,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK
-        run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Extract Project
-        run: |
-          unzip -q Oru_Peyarin_Aazham_Android_Project_v1.zip -d project
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Find Project
-        run: |
-          PROJECT_DIR=$(dirname "$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+      - name: Extract Android project ZIP
+        run: unzip -q Oru_Peyarin_Aazham_Android_Project_v1.1_Audio.zip -d extracted-project
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -42,12 +33,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle assembleDebug
+        run: gradle -p extracted-project/Oru_Peyarin_Aazham_Android_Project assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Oru-Peyarin-Aazham-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          name: Oru-Peyarin-Aazham-Audio-APK
+          path: extracted-project/Oru_Peyarin_Aazham_Android_Project/app/build/outputs/apk/debug/app-debug.apk
